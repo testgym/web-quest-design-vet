@@ -110,6 +110,7 @@ test('actual catalog, method cards, lessons and all six mission headers render',
   const Lesson = loadModule('src/components/LessonView.vue').default
   const Quest = loadModule('src/components/QuestView.vue').default
   const home = await render(App, {})
+  assert.equal(count(home, /<main\b/g), 1)
   assert.equal(count(home, /<article\b[^>]*class="method-card"/g), 6)
   assert.ok(home.includes('Інтерактивних дій'))
   for (const [index, method] of methods.entries()) {
@@ -124,6 +125,7 @@ test('actual catalog, method cards, lessons and all six mission headers render',
     assert.equal(count(lesson, /role="tab"/g), method.stages.length)
     assert.equal(count(lesson, /role="tabpanel"/g), 1)
     const initialQuest = await render(Quest, { method, profileId: 'ssr-profile' })
+    assert.equal(count(initialQuest, /<main\b/g), 0, 'The quest renders inside the application main landmark')
     assert.ok(initialQuest.includes(escapeHtml(quest.title)))
     assert.ok(initialQuest.includes(escapeHtml(quest.mission)))
     assert.ok(initialQuest.includes('Джерела для розслідування'))

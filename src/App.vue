@@ -238,8 +238,16 @@ function finishQuest(result: InteractiveResult) {
   saveProgress()
   navigate(`/results/${result.methodId}`)
 }
-function openMobileMenu() { mobileMenuOpen.value = true; nextTick(() => menuClose.value?.focus()) }
-function closeMobileMenu() { mobileMenuOpen.value = false; nextTick(() => menuTrigger.value?.focus()) }
+function openMobileMenu() {
+  mobileMenuOpen.value = true
+  // Let the browser render the visible sidebar before focusing a control inside it.
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (mobileMenuOpen.value) menuClose.value?.focus({ preventScroll: true })
+    })
+  })
+}
+function closeMobileMenu() { mobileMenuOpen.value = false; nextTick(() => menuTrigger.value?.focus({ preventScroll: true })) }
 function onKeyDown(event: KeyboardEvent) {
   if (event.key === 'Escape' && mobileMenuOpen.value) closeMobileMenu()
   if (event.key === '/' && route.value.kind === 'home' && !(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLTextAreaElement)) {
@@ -253,7 +261,7 @@ onUnmounted(() => { window.removeEventListener('hashchange', syncRoute); window.
 
 <template>
   <div class="app-shell">
-    <aside class="sidebar" :class="{ 'sidebar--open': mobileMenuOpen }">
+    <aside id="site-sidebar" class="sidebar" :class="{ 'sidebar--open': mobileMenuOpen }">
       <button ref="menuClose" class="mobile-close-button" type="button" aria-label="Закрити меню" @click="closeMobileMenu">×</button>
       <button class="brand" type="button" @click="navigate('/')" aria-label="EDU.LAB — головна"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span class="brand-copy"><strong>EDU<span>.</span>LAB</strong><small>педагогічні алгоритми</small></span></button>
       <div class="sidebar-group-label">НАВІГАЦІЯ</div>
@@ -284,7 +292,7 @@ onUnmounted(() => { window.removeEventListener('hashchange', syncRoute); window.
     </aside>
     <div v-if="mobileMenuOpen" class="mobile-overlay" aria-hidden="true" @click="closeMobileMenu"></div>
     <div class="workspace">
-      <header class="topbar"><div class="topbar-left"><button class="mobile-menu-button" type="button" aria-label="Відкрити меню" @click="mobileMenuOpen = true"><UiIcon name="menu" :size="22" /></button><div class="breadcrumb"><span>EDU.LAB</span><UiIcon name="chevron" :size="14" /><strong>{{ route.kind === 'home' ? 'Огляд' : route.kind === 'lesson' ? 'Вступ до вебквесту' : route.kind === 'quiz' ? 'Вебквест' : 'Результат' }}</strong></div></div><div class="topbar-right"><label v-if="route.kind === 'home'" class="search-box"><UiIcon name="search" :size="18" /><input ref="searchInput" v-model="search" type="search" placeholder="Пошук методики..." aria-label="Пошук методики" /><kbd>/</kbd></label><span class="topbar-divider"></span><div class="topbar-badge" :title="`Активний локальний профіль: ${activeProfile?.name ?? 'Мій профіль'}`"><span class="badge-icon"><UiIcon name="book" :size="17" /></span><span>{{ activeProfile?.name ?? 'Мій профіль' }}</span></div></div></header>
+      <header class="topbar"><div class="topbar-left"><button ref="menuTrigger" class="mobile-menu-button" type="button" aria-controls="site-sidebar" :aria-expanded="mobileMenuOpen" aria-label="Відкрити меню" @click="openMobileMenu"><UiIcon name="menu" :size="22" /></button><div class="breadcrumb"><span>EDU.LAB</span><UiIcon name="chevron" :size="14" /><strong>{{ route.kind === 'home' ? 'Огляд' : route.kind === 'lesson' ? 'Вступ до вебквесту' : route.kind === 'quiz' ? 'Вебквест' : 'Результат' }}</strong></div></div><div class="topbar-right"><label v-if="route.kind === 'home'" class="search-box"><UiIcon name="search" :size="18" /><input ref="searchInput" v-model="search" type="search" placeholder="Пошук методики..." aria-label="Пошук методики" /><kbd>/</kbd></label><span class="topbar-divider"></span><div class="topbar-badge" :title="`Активний локальний профіль: ${activeProfile?.name ?? 'Мій профіль'}`"><span class="badge-icon"><UiIcon name="book" :size="17" /></span><span>{{ activeProfile?.name ?? 'Мій профіль' }}</span></div></div></header>
       <main class="main-content">
         <template v-if="route.kind === 'home'">
           <section class="dashboard-intro"><div><span class="eyebrow"><span class="eyebrow-line"></span> ВІТАЄМО В EDU.LAB</span><h1>Кібербезпека через <span>вебквести.</span></h1><p>Шість майстерень для здобувачів професійної освіти: досліджуйте цифровий інцидент, дійте в симуляції та створюйте власні рішення.</p></div><span class="intro-index">01 <span>/</span> {{ String(methods.length).padStart(2, '0') }}</span></section>
